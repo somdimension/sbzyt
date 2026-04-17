@@ -1,0 +1,778 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>cati | 你是什么猫</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --ink: #17211f;
+      --muted: #62706b;
+      --paper: #fbfcf7;
+      --panel: #ffffff;
+      --line: #d8e2dc;
+      --teal: #00a7a5;
+      --coral: #ff5f57;
+      --lime: #b7e34b;
+      --rose: #ff9aa2;
+      --shadow: 0 18px 50px rgba(23, 33, 31, 0.12);
+      font-family: Inter, "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background:
+        linear-gradient(135deg, rgba(0, 167, 165, 0.12), transparent 38%),
+        linear-gradient(315deg, rgba(255, 95, 87, 0.12), transparent 42%),
+        var(--paper);
+      color: var(--ink);
+    }
+
+    button {
+      font: inherit;
+    }
+
+    .app {
+      width: min(1120px, calc(100% - 32px));
+      margin: 0 auto;
+      padding: 24px 0 38px;
+    }
+
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      margin-bottom: 18px;
+    }
+
+    .brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 900;
+      letter-spacing: 0;
+      font-size: 1.28rem;
+    }
+
+    .paw {
+      display: grid;
+      place-items: center;
+      width: 38px;
+      height: 38px;
+      border: 2px solid var(--ink);
+      border-radius: 8px;
+      background: var(--lime);
+      box-shadow: 4px 4px 0 var(--ink);
+    }
+
+    .progress {
+      min-width: 156px;
+      text-align: right;
+      color: var(--muted);
+      font-size: 0.94rem;
+      font-weight: 700;
+    }
+
+    .stage {
+      display: grid;
+      grid-template-columns: minmax(0, 1.06fr) minmax(300px, 0.94fr);
+      gap: 26px;
+      align-items: stretch;
+    }
+
+    .quiz,
+    .result {
+      min-height: 646px;
+      background: rgba(255, 255, 255, 0.82);
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      box-shadow: var(--shadow);
+      overflow: hidden;
+    }
+
+    .quiz {
+      display: grid;
+      min-height: 760px;
+      grid-template-rows: 240px 1fr;
+    }
+
+    .cat-scene {
+      position: relative;
+      isolation: isolate;
+      overflow: hidden;
+      background: #dff6f4;
+    }
+
+    .cat-scene img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+      filter: saturate(1.08) contrast(1.02);
+    }
+
+    .cat-scene::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(180deg, transparent 22%, rgba(23, 33, 31, 0.58));
+      z-index: 1;
+    }
+
+    .scene-copy {
+      position: absolute;
+      left: 24px;
+      right: 24px;
+      bottom: 22px;
+      z-index: 2;
+      color: #fff;
+      text-shadow: 0 2px 18px rgba(0, 0, 0, 0.35);
+    }
+
+    .kicker {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      width: fit-content;
+      padding: 6px 10px;
+      background: var(--coral);
+      border: 2px solid rgba(255, 255, 255, 0.9);
+      border-radius: 8px;
+      color: #fff;
+      font-size: 0.82rem;
+      font-weight: 900;
+    }
+
+    h1,
+    h2,
+    p {
+      margin: 0;
+    }
+
+    h1 {
+      margin-top: 12px;
+      font-size: clamp(2.28rem, 6.8vw, 4.9rem);
+      line-height: 0.95;
+      letter-spacing: 0;
+      max-width: 8ch;
+    }
+
+    .question-area {
+      display: flex;
+      flex-direction: column;
+      padding: 26px;
+      gap: 22px;
+    }
+
+    .question-index {
+      color: var(--teal);
+      font-size: 0.86rem;
+      font-weight: 900;
+    }
+
+    .question-title {
+      font-size: clamp(1.55rem, 3.3vw, 2.45rem);
+      line-height: 1.12;
+      letter-spacing: 0;
+      max-width: 14ch;
+    }
+
+    .answers {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+      margin-top: auto;
+    }
+
+    .answer {
+      display: grid;
+      grid-template-columns: 46px 1fr;
+      align-items: center;
+      gap: 12px;
+      min-height: 70px;
+      width: 100%;
+      padding: 12px;
+      color: var(--ink);
+      background: #fff;
+      border: 2px solid var(--line);
+      border-radius: 8px;
+      cursor: pointer;
+      text-align: left;
+      transition: transform 160ms ease, border-color 160ms ease, box-shadow 160ms ease;
+    }
+
+    .answer:hover,
+    .answer:focus-visible {
+      transform: translateY(-2px);
+      border-color: var(--ink);
+      box-shadow: 5px 5px 0 var(--lime);
+      outline: none;
+    }
+
+    .answer-icon {
+      display: grid;
+      place-items: center;
+      width: 46px;
+      height: 46px;
+      border-radius: 8px;
+      background: #eef8f4;
+      font-size: 1.35rem;
+    }
+
+    .answer-text {
+      font-weight: 850;
+      line-height: 1.25;
+    }
+
+    .side {
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+
+    .cat-strip {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 14px;
+    }
+
+    .mini-cat {
+      position: relative;
+      min-height: 180px;
+      border-radius: 8px;
+      overflow: hidden;
+      border: 1px solid var(--line);
+      background: #fff;
+    }
+
+    .mini-cat img {
+      width: 100%;
+      height: 100%;
+      min-height: 180px;
+      object-fit: cover;
+      display: block;
+    }
+
+    .mini-cat span {
+      position: absolute;
+      left: 12px;
+      bottom: 12px;
+      padding: 6px 9px;
+      border-radius: 8px;
+      background: rgba(255, 255, 255, 0.9);
+      font-weight: 900;
+      font-size: 0.86rem;
+    }
+
+    .note {
+      padding: 18px;
+      border: 2px solid var(--ink);
+      border-radius: 8px;
+      background: var(--lime);
+      box-shadow: 6px 6px 0 var(--ink);
+    }
+
+    .note strong {
+      display: block;
+      margin-bottom: 8px;
+      font-size: 1.06rem;
+    }
+
+    .note p {
+      color: #24302d;
+      line-height: 1.55;
+      font-weight: 650;
+    }
+
+    .result {
+      display: none;
+      grid-template-columns: minmax(260px, 0.86fr) minmax(0, 1.14fr);
+      min-height: 646px;
+    }
+
+    .result.is-visible {
+      display: grid;
+    }
+
+    .result-photo {
+      position: relative;
+      min-height: 100%;
+      background: #eef8f4;
+    }
+
+    .result-photo img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    .result-copy {
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+      padding: 34px;
+    }
+
+    .result-label {
+      width: fit-content;
+      padding: 7px 10px;
+      border-radius: 8px;
+      background: var(--teal);
+      color: #fff;
+      font-weight: 900;
+    }
+
+    .result h2 {
+      font-size: clamp(2.3rem, 6vw, 5.1rem);
+      line-height: 0.95;
+      letter-spacing: 0;
+      max-width: 9ch;
+    }
+
+    .result p {
+      color: var(--muted);
+      font-size: 1.05rem;
+      line-height: 1.7;
+      font-weight: 650;
+    }
+
+    .traits {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      padding: 0;
+      margin: 4px 0 0;
+      list-style: none;
+    }
+
+    .traits li {
+      padding: 8px 11px;
+      border-radius: 8px;
+      background: #eef8f4;
+      color: var(--ink);
+      font-weight: 850;
+    }
+
+    .actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-top: auto;
+    }
+
+    .primary,
+    .secondary {
+      min-height: 48px;
+      padding: 0 18px;
+      border-radius: 8px;
+      border: 2px solid var(--ink);
+      color: var(--ink);
+      font-weight: 900;
+      cursor: pointer;
+      box-shadow: 4px 4px 0 var(--ink);
+      transition: transform 160ms ease, box-shadow 160ms ease;
+    }
+
+    .primary {
+      background: var(--coral);
+      color: #fff;
+    }
+
+    .secondary {
+      background: #fff;
+    }
+
+    .primary:hover,
+    .secondary:hover,
+    .primary:focus-visible,
+    .secondary:focus-visible {
+      transform: translate(2px, 2px);
+      box-shadow: 2px 2px 0 var(--ink);
+      outline: none;
+    }
+
+    @media (max-width: 860px) {
+      .app {
+        width: min(100% - 22px, 620px);
+        padding-top: 16px;
+      }
+
+      .topbar {
+        align-items: flex-start;
+      }
+
+      .progress {
+        min-width: auto;
+        max-width: 13ch;
+      }
+
+      .stage,
+      .result {
+        grid-template-columns: 1fr;
+      }
+
+      .quiz {
+        min-height: 700px;
+        grid-template-rows: 240px 1fr;
+      }
+
+      .side {
+        order: 2;
+      }
+
+      .cat-strip {
+        grid-template-columns: 1fr 1fr;
+      }
+
+      .result-photo {
+        min-height: 300px;
+      }
+    }
+
+    @media (max-width: 520px) {
+      .cat-strip {
+        grid-template-columns: 1fr;
+      }
+
+      .question-area,
+      .result-copy {
+        padding: 20px;
+      }
+
+      .answer {
+        grid-template-columns: 40px 1fr;
+        min-height: 64px;
+      }
+
+      .answers {
+        grid-template-columns: 1fr;
+      }
+
+      .answer {
+        grid-template-columns: 40px 1fr;
+      }
+
+      .answer-icon {
+        width: 40px;
+        height: 40px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="app">
+    <header class="topbar">
+      <div class="brand"><span class="paw">猫</span><span>cati</span></div>
+      <div class="progress" id="progress">第 1 / 6 题</div>
+    </header>
+
+    <section class="stage" id="quizView" aria-live="polite">
+      <article class="quiz">
+        <div class="cat-scene">
+          <img id="sceneImage" alt="一只猫看向镜头" src="https://images.unsplash.com/photo-1518791841217-8f162f1e1131?auto=format&fit=crop&w=1400&q=80">
+          <div class="scene-copy">
+            <span class="kicker">15 秒直觉测试</span>
+            <h1>你是什么猫</h1>
+          </div>
+        </div>
+
+        <div class="question-area">
+          <div class="question-index" id="questionIndex">夜行人格采样中</div>
+          <h2 class="question-title" id="questionTitle"></h2>
+          <div class="answers" id="answers"></div>
+        </div>
+      </article>
+
+      <aside class="side" aria-label="猫猫候选">
+        <div class="cat-strip">
+          <div class="mini-cat">
+            <img alt="暹罗猫" src="https://images.unsplash.com/photo-1596854407944-bf87f6fdd49e?auto=format&fit=crop&w=700&q=80">
+            <span>敏锐派</span>
+          </div>
+          <div class="mini-cat">
+            <img alt="橘白猫" src="https://images.unsplash.com/photo-1574158622682-e40e69881006?auto=format&fit=crop&w=700&q=80">
+            <span>快乐派</span>
+          </div>
+          <div class="mini-cat">
+            <img alt="缅因猫" src="https://images.unsplash.com/photo-1615497001839-b0a0eac3274c?auto=format&fit=crop&w=700&q=80">
+            <span>可靠派</span>
+          </div>
+          <div class="mini-cat">
+            <img alt="玳瑁猫" src="https://images.unsplash.com/photo-1573865526739-10659fec78a5?auto=format&fit=crop&w=700&q=80">
+            <span>灵感派</span>
+          </div>
+        </div>
+        <div class="note">
+          <strong>凭第一反应点。</strong>
+          <p>别纠结，猫猫不会审判你。它只会把你的日常小动作，翻译成一种很像你的毛茸茸。</p>
+        </div>
+      </aside>
+    </section>
+
+    <section class="result" id="resultView" aria-live="polite">
+      <div class="result-photo">
+        <img id="resultImage" alt="你的猫猫结果" src="https://images.unsplash.com/photo-1518791841217-8f162f1e1131?auto=format&fit=crop&w=1200&q=80">
+      </div>
+      <div class="result-copy">
+        <span class="result-label">你的 cati 结果</span>
+        <h2 id="resultTitle"></h2>
+        <p id="resultText"></p>
+        <ul class="traits" id="traits"></ul>
+        <div class="actions">
+          <button class="primary" id="againButton" type="button">再测一次</button>
+          <button class="secondary" id="copyButton" type="button">复制结果</button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const questions = [
+      {
+        title: "周末早上醒来，你最想先做什么？",
+        image: "https://images.unsplash.com/photo-1533743983669-94fa5c4338ec?auto=format&fit=crop&w=1400&q=80",
+        answers: [
+          { icon: "☀", text: "慢慢晒太阳，醒透再说", type: "ragdoll" },
+          { icon: "↗", text: "立刻出门，去新的地方转转", type: "bengal" },
+          { icon: "◐", text: "回消息、看动态、掌握局势", type: "siamese" },
+          { icon: "●", text: "把自己藏进被窝续命", type: "void" },
+          { icon: "♜", text: "先照顾大家，再安排自己", type: "maine" },
+          { icon: "◆", text: "泡杯喝的，保持优雅开机", type: "british" },
+          { icon: "✿", text: "看心情，今天想换个风格", type: "calico" },
+          { icon: "☄", text: "洗把脸，直接进入高精度模式", type: "sphynx" }
+        ]
+      },
+      {
+        title: "朋友突然约你吃饭，你会？",
+        image: "https://images.unsplash.com/photo-1513360371669-4adf3dd7dff8?auto=format&fit=crop&w=1400&q=80",
+        answers: [
+          { icon: "♥", text: "可以，但要选一个舒服的位置", type: "ragdoll" },
+          { icon: "⚡", text: "走！顺便再加一个饭后计划", type: "bengal" },
+          { icon: "✦", text: "先问谁去、吃什么、几点散", type: "siamese" },
+          { icon: "☾", text: "今晚灵魂不营业，改天", type: "void" },
+          { icon: "♞", text: "把路线、订位、备选都搞定", type: "maine" },
+          { icon: "◈", text: "可以，但餐厅品质要过关", type: "british" },
+          { icon: "☘", text: "看谁约我，决定我是哪种人设", type: "calico" },
+          { icon: "∆", text: "我来挑个冷门但厉害的店", type: "sphynx" }
+        ]
+      },
+      {
+        title: "遇到麻烦时，你的默认技能是？",
+        image: "https://images.unsplash.com/photo-1495360010541-f48722b34f7d?auto=format&fit=crop&w=1400&q=80",
+        answers: [
+          { icon: "♨", text: "先稳定情绪，再慢慢处理", type: "ragdoll" },
+          { icon: "▲", text: "边做边想，速度先拉满", type: "bengal" },
+          { icon: "◎", text: "拆成步骤，找到关键点", type: "siamese" },
+          { icon: "✹", text: "安静观察，等最佳时机", type: "void" },
+          { icon: "▣", text: "先扛住局面，让大家别慌", type: "maine" },
+          { icon: "◌", text: "保持体面，不把慌乱露出来", type: "british" },
+          { icon: "✺", text: "换个角度，常规办法太无聊", type: "calico" },
+          { icon: "⌬", text: "直击本质，少走情绪弯路", type: "sphynx" }
+        ]
+      },
+      {
+        title: "你的房间更像哪一种气氛？",
+        image: "https://images.unsplash.com/photo-1511044568932-338cba0ad803?auto=format&fit=crop&w=1400&q=80",
+        answers: [
+          { icon: "□", text: "软、暖、东西都在顺手处", type: "ragdoll" },
+          { icon: "◇", text: "装备很多，随时能开新坑", type: "bengal" },
+          { icon: "※", text: "有自己的秩序，不许乱动", type: "siamese" },
+          { icon: "■", text: "灯光很低，角落很安全", type: "void" },
+          { icon: "▤", text: "实用结实，朋友来了也舒服", type: "maine" },
+          { icon: "◍", text: "干净克制，审美必须在线", type: "british" },
+          { icon: "✽", text: "混搭但有灵魂，每块都有故事", type: "calico" },
+          { icon: "⌁", text: "极简、直接、没有多余噪音", type: "sphynx" }
+        ]
+      },
+      {
+        title: "别人夸你时，你心里最像？",
+        image: "https://images.unsplash.com/photo-1519052537078-e6302a4968d4?auto=format&fit=crop&w=1400&q=80",
+        answers: [
+          { icon: "♪", text: "表面淡定，心里软成一团", type: "ragdoll" },
+          { icon: "!!", text: "那当然，我还能更厉害", type: "bengal" },
+          { icon: "?", text: "具体夸哪点？我想听细节", type: "siamese" },
+          { icon: "...", text: "收到，先撤退消化一下", type: "void" },
+          { icon: "++", text: "谢谢，然后默默做得更稳", type: "maine" },
+          { icon: "=", text: "点头微笑，不能失去分寸", type: "british" },
+          { icon: "**", text: "开心，顺便表演一个新想法", type: "calico" },
+          { icon: "##", text: "判断准确，我接受这个结论", type: "sphynx" }
+        ]
+      },
+      {
+        title: "如果人生是一只纸箱，你会？",
+        image: "https://images.unsplash.com/photo-1543852786-1cf6624b9987?auto=format&fit=crop&w=1400&q=80",
+        answers: [
+          { icon: "⌂", text: "铺好垫子，住进去", type: "ragdoll" },
+          { icon: "↺", text: "钻进去再冲出来，快乐袭击", type: "bengal" },
+          { icon: "⌁", text: "研究结构，看它还能怎么用", type: "siamese" },
+          { icon: "✧", text: "占领它，并拒绝解释", type: "void" },
+          { icon: "▰", text: "加固一下，让它能住很久", type: "maine" },
+          { icon: "◼", text: "挑剔材质，只进高级纸箱", type: "british" },
+          { icon: "❉", text: "涂鸦改造，变成秘密基地", type: "calico" },
+          { icon: "⌖", text: "拆开重组，做成更有效的箱", type: "sphynx" }
+        ]
+      }
+    ];
+
+    const results = {
+      ragdoll: {
+        title: "布偶猫",
+        text: "你是柔软但不含糊的治愈型人格。你喜欢舒服的关系，也擅长把混乱慢慢安顿下来。靠近你的人会觉得世界没那么吵。",
+        traits: ["松弛感", "情绪稳定器", "喜欢熟悉的温度"],
+        image: "https://images.unsplash.com/photo-1606214174585-fe31582dc6ee?auto=format&fit=crop&w=1200&q=80"
+      },
+      bengal: {
+        title: "豹猫",
+        text: "你是高能探索型人格。好奇心很强，行动比纠结快，越有挑战越来劲。你的生活不一定安静，但常常有漂亮的火花。",
+        traits: ["行动派", "好奇心爆棚", "自带野生节奏"],
+        image: "https://images.unsplash.com/photo-1618826411640-d6df44dd3f7a?auto=format&fit=crop&w=1200&q=80"
+      },
+      siamese: {
+        title: "暹罗猫",
+        text: "你是聪明清醒的观察型人格。你在意信息、逻辑和真实反馈，嘴上可能挑剔，心里其实很认真地守着自己喜欢的人和事。",
+        traits: ["脑内雷达", "表达欲在线", "精准识别气氛"],
+        image: "https://images.unsplash.com/photo-1561948955-570b270e7c36?auto=format&fit=crop&w=1200&q=80"
+      },
+      void: {
+        title: "玄猫",
+        text: "你是神秘安静的边界型人格。你不急着被看懂，但很会看懂别人。你的能量像夜色一样，少说话，却有存在感。",
+        traits: ["边界清晰", "夜间灵感", "冷静但很有戏"],
+        image: "https://images.unsplash.com/photo-1548802673-380ab8ebc7b7?auto=format&fit=crop&w=1200&q=80"
+      },
+      maine: {
+        title: "缅因猫",
+        text: "你是可靠大只的守护型人格。你看起来稳，心里也真的能扛事。别人遇到混乱时，常常会下意识寻找你的判断和肩膀。",
+        traits: ["可靠担当", "慢热但护短", "大局观很强"],
+        image: "https://images.unsplash.com/photo-1615497001839-b0a0eac3274c?auto=format&fit=crop&w=1200&q=80"
+      },
+      british: {
+        title: "英短猫",
+        text: "你是有分寸的精致型人格。你喜欢稳定、品质和一点点恰到好处的距离感。不是冷淡，是你很懂什么值得认真。",
+        traits: ["审美在线", "稳定发挥", "体面又清醒"],
+        image: "https://images.unsplash.com/photo-1571566882372-1598d88abd90?auto=format&fit=crop&w=1200&q=80"
+      },
+      calico: {
+        title: "三花猫",
+        text: "你是灵感丰富的反套路人格。你可以温柔，也可以突然很有主意。你的可爱不是乖，是每一天都带一点不可预测。",
+        traits: ["灵感体质", "反套路玩家", "可爱但有主见"],
+        image: "https://images.unsplash.com/photo-1573865526739-10659fec78a5?auto=format&fit=crop&w=1200&q=80"
+      },
+      sphynx: {
+        title: "斯芬克斯猫",
+        text: "你是直接敏锐的未来型人格。你不爱绕圈子，也不怕显得特别。你追求高效、真实和一针见血的答案。",
+        traits: ["极简脑回路", "直觉锋利", "特别得很坦然"],
+        image: "https://images.unsplash.com/photo-1603349136288-95d4a24f7e4a?auto=format&fit=crop&w=1200&q=80"
+      }
+    };
+
+    function createScores() {
+      return Object.fromEntries(Object.keys(results).map((key) => [key, 0]));
+    }
+
+    const state = {
+      step: 0,
+      scores: createScores(),
+      finalType: ""
+    };
+
+    const quizView = document.querySelector("#quizView");
+    const resultView = document.querySelector("#resultView");
+    const progress = document.querySelector("#progress");
+    const questionIndex = document.querySelector("#questionIndex");
+    const questionTitle = document.querySelector("#questionTitle");
+    const answers = document.querySelector("#answers");
+    const sceneImage = document.querySelector("#sceneImage");
+    const resultImage = document.querySelector("#resultImage");
+    const resultTitle = document.querySelector("#resultTitle");
+    const resultText = document.querySelector("#resultText");
+    const traits = document.querySelector("#traits");
+    const againButton = document.querySelector("#againButton");
+    const copyButton = document.querySelector("#copyButton");
+
+    function renderQuestion() {
+      const question = questions[state.step];
+      progress.textContent = `第 ${state.step + 1} / ${questions.length} 题`;
+      questionIndex.textContent = "夜行人格采样中";
+      questionTitle.textContent = question.title;
+      sceneImage.src = question.image;
+      sceneImage.alt = question.title;
+      answers.replaceChildren();
+
+      question.answers.forEach((answer) => {
+        const button = document.createElement("button");
+        button.className = "answer";
+        button.type = "button";
+        button.innerHTML = `<span class="answer-icon">${answer.icon}</span><span class="answer-text">${answer.text}</span>`;
+        button.addEventListener("click", () => selectAnswer(answer.type));
+        answers.append(button);
+      });
+    }
+
+    function selectAnswer(type) {
+      state.scores[type] += 1;
+      state.step += 1;
+
+      if (state.step >= questions.length) {
+        showResult();
+        return;
+      }
+
+      renderQuestion();
+    }
+
+    function showResult() {
+      const finalType = Object.entries(state.scores)
+        .sort((a, b) => b[1] - a[1] || Object.keys(results).indexOf(a[0]) - Object.keys(results).indexOf(b[0]))[0][0];
+      const result = results[finalType];
+
+      state.finalType = finalType;
+      quizView.style.display = "none";
+      resultView.classList.add("is-visible");
+      progress.textContent = "测试完成";
+      resultImage.src = result.image;
+      resultImage.alt = `${result.title}结果`;
+      resultTitle.textContent = result.title;
+      resultText.textContent = result.text;
+      traits.replaceChildren(...result.traits.map((trait) => {
+        const item = document.createElement("li");
+        item.textContent = trait;
+        return item;
+      }));
+    }
+
+    function resetQuiz() {
+      state.step = 0;
+      state.finalType = "";
+      state.scores = createScores();
+      resultView.classList.remove("is-visible");
+      quizView.style.display = "";
+      copyButton.textContent = "复制结果";
+      renderQuestion();
+    }
+
+    async function copyResult() {
+      const result = results[state.finalType];
+      const text = `我的 cati 结果是：${result.title}。${result.text}`;
+
+      try {
+        await navigator.clipboard.writeText(text);
+        copyButton.textContent = "已复制";
+      } catch {
+        copyButton.textContent = "复制失败";
+      }
+    }
+
+    againButton.addEventListener("click", resetQuiz);
+    copyButton.addEventListener("click", copyResult);
+    renderQuestion();
+  </script>
+</body>
+</html>
